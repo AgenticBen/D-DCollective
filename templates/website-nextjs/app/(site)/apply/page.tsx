@@ -1,41 +1,61 @@
+export const revalidate = 60;
+
 import type { Metadata } from 'next';
 import { ButtonLink, Card, Note, SectionHeader } from '@/components/ds';
 import { NextPage } from '@/components/next-page';
+import { getLiveScreener } from '@/lib/live-forms';
 
 export const metadata: Metadata = { title: 'Connect · D+D Collective' };
 
-const doors = [
-  {
-    term: 'Potential grantees',
-    body:
-      'A conversation first. We have always funded through relationship, so the survey below is a short gate before that conversation. It is not an application.',
-    cta: 'Open the grant survey',
-    href: '/apply/grants'
-  },
-  {
-    term: 'Potential investors',
-    body:
-      'Founders and fund managers raising capital. Four short sections, and the first will tell you quickly if the timing is wrong. If you would like to invest alongside us, please just write to us.',
-    cta: 'Open the investment survey',
-    href: '/apply/investment'
-  }
-];
+type Door = { term: string; body: string; cta: string; href: string; open: boolean };
 
-export default function ApplyPage() {
+/** The grant door follows the admin app: open only while a screener is live there. */
+function doorsFor(grantSurveyOpen: boolean): Door[] {
+  return [
+    grantSurveyOpen
+      ? {
+          term: 'Potential grantees',
+          body:
+            'A conversation first. We have always funded through relationship, so the survey is a short gate before that conversation. It is not an application.',
+          cta: 'Open the grant survey',
+          href: '/apply/grants',
+          open: true
+        }
+      : {
+          term: 'Potential grantees',
+          body:
+            'Grant applications are not open right now. We have always funded through relationship, so if you already know one of us, write to that person.',
+          cta: 'More about grants',
+          href: '/apply/grants',
+          open: false
+        },
+    {
+      term: 'Potential investors',
+      body:
+        'Founders and fund managers raising capital. The investment survey is not taking answers yet, but you can read the questions now. If you would like to invest alongside us, please just write to us.',
+      cta: 'Read the investment survey',
+      href: '/apply/investment',
+      open: false
+    }
+  ];
+}
+
+export default async function ApplyPage() {
+  const doors = doorsFor((await getLiveScreener()) !== null);
   return (
     <div className="mx-auto max-w-container px-7 pb-20 pt-14">
       <SectionHeader
         level={1}
         eyebrow="Connect"
         title="Join a conversation"
-        lede="Two surveys, each on its own page so you can take your time or send the link to a colleague. Both are a first gate before a conversation, and you will hear back only if there is a fit."
+        lede="Each survey has its own page so you can take your time or send the link to a colleague. A survey is a first gate before a conversation, and you will hear back only if there is a fit."
       />
 
       <div style={{ display: 'grid', gap: 'var(--gap-cols)', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
         {doors.map((d) => (
           <Card key={d.term} title={d.term}>
             <p style={{ margin: '0 0 18px', fontSize: 'var(--fs-tile)', color: 'var(--text-body)' }}>{d.body}</p>
-            <ButtonLink href={d.href}>{d.cta}</ButtonLink>
+            <ButtonLink href={d.href} variant={d.open ? 'primary' : 'secondary'}>{d.cta}</ButtonLink>
           </Card>
         ))}
       </div>
